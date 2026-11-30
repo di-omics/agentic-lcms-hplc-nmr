@@ -2,6 +2,8 @@
 
 Seen from the LIMS side: a LIMS commands folder that a LIMS agent scans every minute,
 a trash folder for invalid commands, an analysis table, and exported chromatograms.
+The agent runs on the simulated clock, once per scan interval: the analysis table and the
+exported chromatograms change then, and reading the site changes nothing.
 The barcode rule mirrors the behavior the adapter is written against: with a barcode
 section the vial is checked and a mismatch is not injected; without one, it is injected.
 """
@@ -9,7 +11,6 @@ section the vial is checked and a mismatch is not injected; without one, it is i
 from __future__ import annotations
 
 import csv
-import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -38,11 +39,10 @@ class SimSampleScheduler:
         self.barcode_read_s = barcode_read_s
         self.rows: list[dict] = []
         self.queue_end = 0.0
-        self.last_scan = -math.inf
+        clock.every(self.scan_interval_s, self._tick)        # the LIMS agent's timer
 
     # ---------------------------------------------------------------- OpenLabSite
     def instrument_status(self) -> dict:
-        self._tick()
         busy = any(r["status"] in ("Waiting", "Running") for r in self.rows)
         return {"instrument": self.instrument, "model": "1290 Infinity II LC (simulated)",
                 "state": "Running" if busy else "Idle"}
@@ -51,20 +51,17 @@ class SimSampleScheduler:
         return self.methods[method]
 
     def analyses(self, sequence_name: str) -> list[dict]:
-        self._tick()
         keys = ("sequence", "order", "name", "type", "sample_id", "vial", "status", "message", "result_file")
         return [{k: r[k] for k in keys} for r in self.rows if r["sequence"] == sequence_name]
 
     def sequence_names(self) -> list[str]:
-        self._tick()
         return sorted({r["sequence"] for r in self.rows})
 
     # ---------------------------------------------------------------- LIMS agent
     def _tick(self) -> None:
         now = self.clock.now()
-        if now - self.last_scan >= self.scan_interval_s:
-            self.last_scan = now
-            self._scan(now)
+        self._advance(now)        # first: a cancel in this scan must not catch an analysis that has started
+        self._scan(now)
         self._advance(now)
 
     def _reject(self, f: Path, reason: str) -> None:
@@ -77,6 +74,9 @@ class SimSampleScheduler:
                 root = ET.parse(f).getroot()
             except ET.ParseError as e:
                 self._reject(f, f"not valid XML: {e}")
+                continue
+            except OSError as e:
+                self._reject(f, f"could not be read: {e}")
                 continue
             if root.tag == "SampleSchedulerAction":
                 if root.get("type") == "CancelAnalyses":
@@ -95,6 +95,8 @@ class SimSampleScheduler:
                 problem = f"instrument {seq.get('instrument')} not configured"
             elif any(a.get("vial") not in self.tray for a in seq.findall("Analysis")):
                 problem = "a vial position is not on the tray"
+            elif any(not (a.get("order") or "").isdecimal() for a in seq.findall("Analysis")):
+                problem = "an analysis has no whole-number order"
             if problem:
                 self._reject(f, problem)
                 continue
@@ -125,8 +127,11 @@ class SimSampleScheduler:
                     r["message"] = (f"barcode mismatch at {r['vial']}: expected {r['expected_barcode']}, "
                                     f"read {self.tray[r['vial']]['barcode']}; not injected")
                 else:
-                    r["result_file"] = self._write_chromatogram(r)
-                    r["status"] = "Completed"
+                    try:
+                        r["result_file"] = self._write_chromatogram(r)
+                        r["status"] = "Completed"
+                    except OSError as e:
+                        r["status"], r["message"] = "Error", f"could not write the result file: {e}"
             elif now >= r["start"]:
                 r["status"] = "Running"
 

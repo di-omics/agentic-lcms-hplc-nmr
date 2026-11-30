@@ -46,6 +46,7 @@ def test_why_the_barcode_section_is_always_written(demo):
            b"<Analysis order='1' name='TOPHIT-03' type='Sample' sampleId='TOPHIT-03' vial='P1-A3'/>"
            b"</Sequence></SampleSchedulerCommand>")
     (sched.commands_dir / "hand-made.xml").write_bytes(cmd)
+    demo.clock.sleep(60)                     # the LIMS agent's next scan
     assert sched.analyses("hand-made")[0]["status"] in ("Waiting", "Running")   # the LIMS agent picked it up
     demo.clock.sleep(19 * 60)
     row = sched.analyses("hand-made")[0]
@@ -61,7 +62,6 @@ def test_invalid_command_goes_to_trash_and_the_request_fails(clean):
 
 
 def test_cancel_before_the_scan_withdraws_the_command(clean):
-    clean.hplc.last_scan = 0.0
     clean.clock.sleep(1)                     # inside the scan interval: the file is still pending
     gw = clean.gateway
     gw.request_measurement("HPLC-01", "HPLC-PEPTIDE-PURITY@2", hplc_manifest(), "r-withdraw")
@@ -69,6 +69,33 @@ def test_cancel_before_the_scan_withdraws_the_command(clean):
     assert gw.cancel_measurement("r-withdraw", "wrong plate")["state"] == "cancelled"
     clean.clock.sleep(120)
     assert clean.hplc.analyses("r-withdraw") == []
+
+
+def test_cancel_does_not_catch_an_analysis_that_has_started(demo):
+    gw = demo.gateway
+    gw.request_measurement("HPLC-01", "HPLC-PEPTIDE-PURITY@2", hplc_manifest(), "r-late")
+    demo.clock.sleep(8730)                   # TOPHIT-04 started 15 s ago, between 2 scans of the LIMS agent
+    gw.cancel_measurement("r-late", "wrong plate")
+    demo.clock.sleep(20 * 60)
+    status = {r["name"]: r["status"] for r in demo.hplc.rows}
+    assert status["TOPHIT-04"] == "Completed" and status["BRACKET_1"] == "Cancelled"
+
+
+def test_a_command_with_no_order_number_goes_to_trash(clean):
+    cmd = (b"<SampleSchedulerCommand><Sequence name='hand-made' instrument='HPLC-01' "
+           b"method='PeptidePurity_214nm_v2.amx'><Analysis name='x' type='Sample' vial='P1-A1'/></Sequence>"
+           b"</SampleSchedulerCommand>")
+    (clean.hplc.commands_dir / "hand-made.xml").write_bytes(cmd)
+    clean.clock.sleep(60)                    # the next scan rejects it instead of failing inside the clock
+    assert (clean.hplc.trash_dir / "hand-made.xml").exists() and clean.hplc.rows == []
+
+
+def test_a_result_file_that_cannot_be_written_is_an_error_on_that_analysis(clean):
+    manifest = [{"sample_id": "TOPHIT/01", "position": "P1-A1", "barcode": "BC-1001"}]
+    clean.gateway.request_measurement("HPLC-01", "HPLC-PEPTIDE-PURITY@2", manifest, "r-slash")
+    clean.clock.sleep(4 * 3600)              # the clock keeps going for every instrument
+    row = next(r for r in clean.hplc.rows if r["sample_id"] == "TOPHIT/01")
+    assert row["status"] == "Error" and "could not write the result file" in row["message"]
 
 
 # ---------------------------------------------------------------- LC-MS / SCIEX OS

@@ -27,6 +27,9 @@ adapters are placeholders.
    monitoring resumes. Not found within the grace period, or found twice: a person decides (adopt, resubmit
    or abandon), and the decision is recorded under their name. The agent has no tool for this.
 6. **Record every call that changes an instrument,** before the call is made, in a hash-chained ledger.
+   Every tool call is also logged, as 1 line in `trace.jsonl` in the run folder, unless it fails with a
+   tool error. For the 2 tools marked read-only (`list_instruments`, `read_ledger`), no other file is
+   written or changed.
 7. **A completed run and a usable result are 2 decisions.** Each approved method version carries its
    acceptance criteria. Only results that pass them feed the next design round.
 
@@ -105,7 +108,7 @@ uv run lab-operator decide --run-dir runs/demo --request-id ID --decision resubm
 
 ```
 src/lab_gateway/
-  mcp_server.py          the 5 tools
+  mcp_server.py          the 5 tools and the call log
   gateway.py             checks, reservation, ledger, lost replies, operator decisions
   evaluate.py            acceptance criteria per method: the QC gate
   analysis.py            integration, tailing, plate count, half-life fit, NMR processing
