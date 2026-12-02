@@ -85,7 +85,7 @@ uv run lab-demo --out runs/demo
 uv run python -m lab_gateway.report runs/demo docs/demo
 ```
 
-The tests (37, a few seconds) cover the checks before submission, both lost-reply branches, a gateway restart
+The tests (54, a few seconds) cover the checks before submission, both lost-reply branches, a gateway restart
 mid-request, the barcode rule, dead plasma and carryover failures, the shim and lock failures, the UI
 fallback, and the whole round over a real MCP stdio connection.
 
