@@ -10,7 +10,7 @@ result it can trust, without touching pumps, gradients or pulse programs. This r
 Nothing here has run against a real instrument or real vendor software; the vendor call names and XML in the
 adapters are placeholders.
 
-![One round on a timeline](docs/demo/figures/timeline.svg)
+![A single round on a timeline](docs/demo/figures/timeline.svg)
 
 ## The approach
 
@@ -41,7 +41,7 @@ adapters are placeholders.
 |---|---|---|---|
 | Vendor software | Agilent OpenLab CDS | SCIEX OS | Bruker TopSpin 5 with SpinPilot |
 | Interface | Sample Scheduler for OpenLab: LIMS XML commands in a watched folder | SCIEX OS Control API; Data API for .wiff2 | SpinPilot Python API; TopSpin acquires |
-| Unit of work | one XML command | one batch | one experiment per tube |
+| Unit of work | 1 XML command | 1 batch | 1 experiment per tube |
 | Where the request_id lives | command file and sequence name | batch name | experiment title |
 | After a lost reply, look in | commands folder, trash folder, analysis table | queue and acquisition history | experiment list |
 | Adapter | [openlab_scheduler.py](src/lab_gateway/adapters/openlab_scheduler.py) | [sciex_os.py](src/lab_gateway/adapters/sciex_os.py) | [spinpilot.py](src/lab_gateway/adapters/spinpilot.py) |
@@ -59,7 +59,7 @@ back before anything is pressed, acceptance confirmed by finding the request_id 
 view. If the screen cannot confirm acceptance reliably, the adapter prepares the run and leaves Start to the
 operator.
 
-## One round, in simulation
+## A single round, in simulation
 
 4 top hits go through purity, plasma stability and NMR. 4 things go wrong on purpose.
 
