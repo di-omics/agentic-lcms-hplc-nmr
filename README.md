@@ -1,5 +1,7 @@
 # agentic-lcms-hplc-nmr
 
+[![ci](https://github.com/di-omics/agentic-lcms-hplc-nmr/actions/workflows/ci.yml/badge.svg)](https://github.com/di-omics/agentic-lcms-hplc-nmr/actions/workflows/ci.yml)
+
 Agentic control of LC-MS, HPLC and NMR through the vendor software, shown in simulation.
 
 A planning agent should be able to say "measure these samples with this approved method" and get back a
