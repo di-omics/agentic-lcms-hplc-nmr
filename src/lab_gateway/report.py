@@ -369,7 +369,8 @@ checked SCIEX OS, recorded the decision under their name, and the gateway resubm
 <details><summary>{len(d['trace'])} MCP tool calls</summary>{table(['min', 'tool', 'arguments', 'result'], trace_rows, {0})}</details>
 
 <p class="foot">Built from <code>lab-demo --out runs/demo</code> by <code>python -m lab_gateway.report</code>.
-Simulated data; method names, timings and peptides are illustrative.</p>
+Simulated data; method names, timings and peptides are illustrative.
+Code and tests: <a href="https://github.com/di-omics/agentic-lcms-hplc-nmr">github.com/di-omics/agentic-lcms-hplc-nmr</a>.</p>
 </main></body></html>
 """
     page = out / "index.html"
