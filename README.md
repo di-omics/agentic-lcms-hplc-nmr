@@ -61,7 +61,10 @@ operator.
 
 ## A single round, in simulation
 
-4 top hits go through purity, plasma stability and NMR. 4 things go wrong on purpose.
+4 top hits start at HPLC purity. The ones that pass go on to plasma stability, and the most stable one goes
+to NMR. 4 faults are planted on purpose: a swapped vial, 2 lost replies from SCIEX OS and a drifted shim.
+The planner in this round is a fixed script, not a language model, and the operator is simulated too.
+A model-based planner would call the same 5 tools.
 
 | Step | What happened |
 |---|---|

@@ -296,13 +296,21 @@ def build(run: Path, out: Path) -> Path:
 
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LC-MS, HPLC, NMR round</title><style>{CSS}</style></head><body><main>
+<title>LC-MS, HPLC, NMR round</title>
+<meta name="description" content="1 simulated round of HPLC, LC-MS and NMR requests made by a scripted planner through 5 MCP tools. Every instrument and number is simulated. No instrument or vendor software was connected.">
+<meta property="og:title" content="Agentic LC-MS, HPLC and NMR: 1 round in simulation">
+<meta property="og:description" content="1 simulated round of HPLC, LC-MS and NMR requests made by a scripted planner through 5 MCP tools. Every instrument and number is simulated. No instrument or vendor software was connected.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://di-omics.github.io/agentic-lcms-hplc-nmr/demo/">
+<style>{CSS}</style></head><body><main>
 <h1>Agentic LC-MS, HPLC and NMR: one round in simulation</h1>
-<p class="lead">A planning agent asks for measurements through 5 MCP tools. The gateway turns each request into
+<p class="lead">A scripted planner asks for measurements through 5 MCP tools. The gateway turns each request into
 the vendor's own unit of work, an Agilent Sample Scheduler XML command, a SCIEX OS batch or a Bruker SpinPilot
 experiment, and the vendor software keeps control of the instrument.</p>
 <p>Every instrument and every number here is simulated. No instrument or vendor software was connected. The vendor
 call names and XML in the gateway's adapters (src/lab_gateway/adapters) are placeholders.</p>
+<p>The planner in this round is a fixed script, not a language model, and the operator is simulated too.
+A model-based planner would call the same 5 tools.</p>
 <div class="tiles">
 <div class="tile"><b>{len(st)}</b><span>measurements</span></div>
 <div class="tile"><b>{camp['tool_calls']}</b><span>MCP tool calls</span></div>
